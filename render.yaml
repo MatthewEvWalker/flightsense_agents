@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: flightsense-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r app/backend/requirements.txt && RF_TREES=150 python app/backend/rebuild_model.py
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --app-dir app/backend
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: FLIGHTSENSE_CORS
+        value: https://flightsenseagents.vercel.app

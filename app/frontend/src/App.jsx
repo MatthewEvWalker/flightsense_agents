@@ -12,8 +12,11 @@ const MODES = [
   { key: 'single', label: 'Single LLM', help: 'Baseline: Gemini with no agents or data. Needs Gemini.' },
 ]
 
+// Empty in local dev (Vite proxies /api to :8000); set VITE_API_URL on Vercel to the hosted API.
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+
 async function api(path, opts) {
-  const r = await fetch(path, opts)
+  const r = await fetch(API_BASE + path, opts)
   const body = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(body.detail || `HTTP ${r.status}`)
   return body

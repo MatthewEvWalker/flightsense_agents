@@ -89,7 +89,9 @@ pre = ColumnTransformer([
 ])
 model = Pipeline([
     ('pre', pre),
-    ('rf', RandomForestClassifier(n_estimators=400, min_samples_leaf=10, max_features='sqrt',
+    # RF_TREES lets a small host (e.g. Render free tier) build a lighter model.
+    ('rf', RandomForestClassifier(n_estimators=int(os.environ.get('RF_TREES', 400)),
+                                  min_samples_leaf=10, max_features='sqrt',
                                   n_jobs=-1, random_state=42)),
 ])
 model.fit(train[FEATURES], train[TARGET].astype(int))

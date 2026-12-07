@@ -51,6 +51,16 @@ npm run dev
 
 Open http://localhost:5173
 
+## Hosting: Vercel (page) + Render (API)
+
+The React page can live on Vercel, but the Python API cannot (it needs the parquet, scikit-learn and a 70–180 MB model). Host the API on Render and point the page at it.
+
+**Render** (API): New → Blueprint → pick this repo. `render.yaml` at the repo root installs `app/backend/requirements.txt`, runs `rebuild_model.py` (150 trees to fit the free tier) and starts uvicorn. Copy the service URL, e.g. `https://flightsense-api.onrender.com`. Free instances sleep after 15 min idle; the first request then takes about a minute.
+
+**Vercel** (page): in the project settings set **Root Directory = `app/frontend`** (the repo root has no site, which is why a root deploy 404s). Add the environment variable **`VITE_API_URL`** = the Render URL (no trailing slash) and redeploy. `app/frontend/vercel.json` sets the Vite build and SPA rewrite.
+
+CORS: the API already allows any `*.vercel.app` origin plus whatever is in `FLIGHTSENSE_CORS` (comma-separated).
+
 ## 4. Optional: turn on Gemini (Dynamic and Single-LLM modes)
 
 Your Google account needs the Vertex AI User role on the `flightsense-ai` project. Ask Rohan or Stephen for it. Then:

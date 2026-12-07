@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pandas
+pyarrow
+numpy
+scikit-learn==1.6.1
+joblib
+networkx
