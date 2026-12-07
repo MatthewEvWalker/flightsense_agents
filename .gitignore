@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+app/frontend/dist/
+
+# Large / rebuildable artifacts (GitHub 100 MB limit)
+*.joblib
+*.zip
+
+# Local scratch
+_preview/
+.DS_Store
+Thumbs.db

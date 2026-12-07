@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "flightsense-api",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "uvicorn", "server:app", "--port", "8000", "--app-dir", "app/backend"],
+      "port": 8000
+    },
+    {
+      "name": "flightsense-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "app/frontend", "run", "dev"],
+      "port": 5173
+    }
+  ]
+}
