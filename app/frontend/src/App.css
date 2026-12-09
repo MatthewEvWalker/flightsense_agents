@@ -59,8 +59,9 @@ h1 { margin: 0; font-size: clamp(34px, 5vw, 44px); font-weight: 700; letter-spac
 /* Tabs */
 .tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
 .tab { min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--slate); background: transparent; color: var(--silver); font-size: 15px; cursor: pointer; transition: background var(--ease), color var(--ease); }
-.tab:hover { background: var(--raised); color: var(--white); }
+.tab:hover { background: var(--raised); color: var(--white); border-color: var(--silver); }
 .tab[aria-selected="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+.tab[aria-selected="true"]:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--bg); }
 
 /* Panels and controls */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space); margin-bottom: 14px; }
