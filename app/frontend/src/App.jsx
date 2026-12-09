@@ -101,10 +101,51 @@ function Spinner() {
   return <span className="spinner" aria-hidden="true" />
 }
 
+// Plain-English comparison of the estimate with the average flight.
+function compareLine(p, base) {
+  if (p == null) return null
+  const odds = p > 0 ? `about 1 in ${Math.max(2, Math.round(1 / p))} flights like this is late` : ''
+  if (base == null) return odds ? `That means ${odds}.` : null
+  const ratio = p / base
+  const vs = ratio >= 1.3 ? `That is ${ratio.toFixed(1)}× the average flight`
+    : ratio <= 0.7 ? `That is about ${ratio <= 0.55 ? 'half' : 'two-thirds'} the average flight`
+    : 'That is close to the average flight'
+  return `${vs} (${pct(base)} of flights are late). ${odds ? `In other words, ${odds}.` : ''}`
+}
+
+// Did the estimate line up with what happened? Written for someone who has never seen a model score.
+function verdict(risk, delayed, raising) {
+  const warned = risk === 'moderate' || risk === 'high'
+  const signs = raising.length ? ` The warning signs were there: ${raising.join(', ')}.` : ''
+  if (delayed && warned) return { cls: 'hit', text: <><b>The warning was right.</b> FlightSense flagged this flight as {risk} risk, and it did arrive late.</> }
+  if (delayed && !warned) return { cls: 'miss', text: <><b>A miss.</b> FlightSense rated this flight low risk, but it arrived late.{signs} A low score means late is less likely, not impossible.</> }
+  if (!delayed && warned) return { cls: 'miss', text: <><b>A false alarm.</b> FlightSense rated this flight {risk} risk, but it arrived on time. Risk is a chance, not a promise: most {risk}-risk flights still land on time.</> }
+  return { cls: 'hit', text: <><b>Correct.</b> FlightSense rated this flight low risk, and it arrived on time.</> }
+}
+
 function Result({ run }) {
   const a = run.answer || {}
   const f = run.flight
   const late = run.actual?.arr_delay_min
+  const rs = reasons(run)
+  const up = rs.filter((r) => r.dir === 'increases_risk')
+  const down = rs.filter((r) => r.dir === 'decreases_risk')
+  const other = rs.filter((r) => r.dir !== 'increases_risk' && r.dir !== 'decreases_risk')
+  const base = (run.tool_results?.historical_agent?.records || []).find((r) => r.metric === 'overall_baseline' && r.rate != null)?.rate
+  const v = late != null ? verdict(a.risk, run.actual.delayed, up.map((r) => r.label)) : null
+
+  const Rows = ({ items }) => (
+    <ul className="reasons">
+      {items.map((r) => (
+        <li key={r.label} className={r.dir}>
+          <span className="dir" aria-hidden="true">{r.dir === 'increases_risk' ? '▲' : r.dir === 'decreases_risk' ? '▼' : '•'}</span>
+          <span className="sr-only">{DIR_TEXT[r.dir] || 'Neutral'}: </span>
+          <b>{r.label}</b><span>{r.text}</span>
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
     <section className="card result" aria-labelledby="result-heading" tabIndex={-1} ref={run.focusRef}>
       <h2 id="result-heading" className="sr-only">Result</h2>
@@ -115,28 +156,29 @@ function Result({ run }) {
           <div className="risk">{a.risk ? `${a.risk} risk` : ''}</div>
         </div>
         <div>
-          <p className="lead">chance of arriving <b>15+ minutes late</b></p>
+          <p className="lead">Our estimate: a <b>{pct(a.prob_delay)} chance</b> this flight arrives <b>15 or more minutes late</b>.</p>
+          {compareLine(a.prob_delay, base) && <p className="compare">{compareLine(a.prob_delay, base)}</p>}
           {a.recommendation && <p className="rec">{a.recommendation.replace(/^[^:]*:\s*/, '').replace(/^./, (c) => c.toUpperCase())}</p>}
         </div>
       </div>
+      <p className="scale" aria-label="How to read the risk level">
+        <span className="s-low">Low: under 20%</span><span className="s-mod">Moderate: 20–30%</span><span className="s-high">High: 30% or more</span>
+      </p>
 
       {run.error && <p className="error" role="alert">{run.error}</p>}
 
-      <h3 className="sr-only">Why</h3>
-      <ul className="reasons">
-        {reasons(run).map((r) => (
-          <li key={r.label} className={r.dir}>
-            <span className="dir" aria-hidden="true">{r.dir === 'increases_risk' ? '▲' : r.dir === 'decreases_risk' ? '▼' : '•'}</span>
-            <span className="sr-only">{DIR_TEXT[r.dir] || 'Neutral'}: </span>
-            <b>{r.label}</b><span>{r.text}</span>
-          </li>
-        ))}
-      </ul>
+      {up.length > 0 && <div className="group up"><h3>What raises the risk</h3><Rows items={up} /></div>}
+      {down.length > 0 && <div className="group down"><h3>What lowers the risk</h3><Rows items={down} /></div>}
+      {other.length > 0 && <div className="group"><h3>Also checked</h3><Rows items={other} /></div>}
 
       {late != null && (
-        <p className={`actual ${run.actual.delayed ? 'late' : 'ontime'}`}>
-          What really happened: {late > 0 ? `${Math.round(late)} min late` : `${Math.abs(Math.round(late))} min early`}
-        </p>
+        <div className={`outcome ${v.cls}`}>
+          <h3>What actually happened</h3>
+          <p className={`fact ${run.actual.delayed ? 'late' : 'ontime'}`}>
+            {late >= 15 ? `Arrived ${Math.round(late)} minutes late` : late > 0 ? `Arrived ${Math.round(late)} minutes late (counts as on time)` : late === 0 ? 'Arrived exactly on time' : `Arrived ${Math.abs(Math.round(late))} minutes early`}
+          </p>
+          <p className="verdict">{v.text}</p>
+        </div>
       )}
 
       <details className="more">

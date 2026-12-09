@@ -117,17 +117,37 @@ button .spinner { width: 16px; height: 16px; margin-right: 8px; border-color: rg
 .risk-high { background: var(--bad-bg); color: var(--bad); }
 .lead { margin: 0; font-size: 18px; }
 .rec { margin: 6px 0 0; color: var(--silver); }
+.compare { margin: 8px 0 0; color: var(--silver); font-size: 14px; }
+.scale { margin: 14px 0 0; font-size: 13px; color: var(--silver); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.scale span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.scale .s-low::before { background: var(--good); }
+.scale .s-mod::before { background: var(--warn); }
+.scale .s-high::before { background: var(--bad); }
 
-.reasons { list-style: none; padding: 0; margin: 18px 0 0; }
+/* Reason groups */
+.group { margin: 18px 0 0; }
+.group h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--silver); text-transform: uppercase; letter-spacing: .04em; }
+.group.up h3 { color: var(--bad); }
+.group.down h3 { color: var(--good); }
+
+/* Outcome callout */
+.outcome { margin: 18px 0 0; padding: 16px; border-radius: 12px; background: var(--raised); border-left: 4px solid var(--slate); }
+.outcome.hit { border-left-color: var(--good); }
+.outcome.miss { border-left-color: var(--bad); }
+.outcome h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--silver); text-transform: uppercase; letter-spacing: .04em; }
+.outcome .fact { margin: 0; font-size: 18px; font-weight: 600; }
+.outcome .fact.late { color: var(--bad); }
+.outcome .fact.ontime { color: var(--good); }
+.outcome .verdict { margin: 8px 0 0; color: var(--silver); line-height: 1.55; }
+.outcome .verdict b { color: var(--white); }
+
+.reasons { list-style: none; padding: 0; margin: 0; }
 .reasons li { display: grid; grid-template-columns: 18px 130px 1fr; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .reasons li span:last-child { color: var(--silver); }
 .reasons .dir { color: var(--slate); }
 .reasons .increases_risk .dir { color: var(--bad); }
 .reasons .decreases_risk .dir { color: var(--good); }
 
-.actual { font-weight: 600; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
-.actual.late { color: var(--bad); }
-.actual.ontime { color: var(--good); }
 
 .more { margin-top: 14px; font-size: 14px; }
 .more summary { cursor: pointer; color: var(--silver); padding: 8px 0; }
