@@ -117,11 +117,14 @@ function compareLine(p, base) {
 function verdict(risk, delayed, raising) {
   const warned = risk === 'moderate' || risk === 'high'
   const signs = raising.length ? ` The warning signs were there: ${raising.join(', ')}.` : ''
-  if (delayed && warned) return { cls: 'hit', text: <><b>The warning was right.</b> FlightSense flagged this flight as {risk} risk, and it did arrive late.</> }
-  if (delayed && !warned) return { cls: 'miss', text: <><b>A miss.</b> FlightSense rated this flight low risk, but it arrived late.{signs} A low score means late is less likely, not impossible.</> }
-  if (!delayed && warned) return { cls: 'miss', text: <><b>A false alarm.</b> FlightSense rated this flight {risk} risk, but it arrived on time. Risk is a chance, not a promise: most {risk}-risk flights still land on time.</> }
-  return { cls: 'hit', text: <><b>Correct.</b> FlightSense rated this flight low risk, and it arrived on time.</> }
+  if (delayed && warned) return { cls: 'hit', icon: '✓', title: 'Right call', text: `Flagged as ${risk} risk, and it was late.` }
+  if (delayed && !warned) return { cls: 'miss', icon: '✗', title: 'Missed it', text: `Rated low risk, but it was late.${signs} Low risk means less likely, not impossible.` }
+  if (!delayed && warned) return { cls: 'warn', icon: '!', title: 'False alarm', text: `Rated ${risk} risk, but it arrived on time. Risk is a chance, not a promise: most ${risk}-risk flights still land on time.` }
+  return { cls: 'hit', icon: '✓', title: 'Right call', text: 'Rated low risk, and it arrived on time.' }
 }
+
+const minutesText = (late) =>
+  late >= 15 ? `${Math.round(late)} min late` : late > 0 ? `${Math.round(late)} min late (counts as on time)` : late === 0 ? 'exactly on time' : `${Math.abs(Math.round(late))} min early`
 
 function Result({ run }) {
   const a = run.answer || {}
@@ -150,20 +153,41 @@ function Result({ run }) {
     <section className="card result" aria-labelledby="result-heading" tabIndex={-1} ref={run.focusRef}>
       <h2 id="result-heading" className="sr-only">Result</h2>
       {f && <p className="flight-line">{flightName(f)} · {CITY[f.origin]} → {CITY[f.dest]} · {niceDate(f.date)} · {f.sched_dep}</p>}
-      <div className="headline">
-        <div className={`prob risk-${a.risk || 'none'}`}>
+
+      {v && (
+        <p className={`verdict-banner ${v.cls}`}>
+          <span className="vicon" aria-hidden="true">{v.icon}</span>
+          <span><b>{v.title}.</b> {v.text}</span>
+        </p>
+      )}
+
+      <div className="scoreboard">
+        <div className={`tile prob risk-${a.risk || 'none'}`}>
+          <div className="tile-label">FlightSense predicted</div>
           <div className="big">{pct(a.prob_delay)}</div>
-          <div className="risk">{a.risk ? `${a.risk} risk` : ''}</div>
+          <div className="risk">{a.risk ? `${a.risk} risk` : 'no estimate'}</div>
+          <div className="tile-sub">chance of arriving 15+ min late</div>
         </div>
-        <div>
-          <p className="lead">Our estimate: a <b>{pct(a.prob_delay)} chance</b> this flight arrives <b>15 or more minutes late</b>.</p>
-          {compareLine(a.prob_delay, base) && <p className="compare">{compareLine(a.prob_delay, base)}</p>}
-          {a.recommendation && <p className="rec">{a.recommendation.replace(/^[^:]*:\s*/, '').replace(/^./, (c) => c.toUpperCase())}</p>}
-        </div>
+        {late != null && (
+          <>
+            <div className="arrow" aria-hidden="true">→</div>
+            <div className={`tile actual ${run.actual.delayed ? 'late' : 'ontime'}`}>
+              <div className="tile-label">What actually happened</div>
+              <div className="big">{run.actual.delayed ? 'Late' : 'On time'}</div>
+              <div className="risk">{minutesText(late)}</div>
+              <div className="tile-sub">{run.actual.delayed ? 'arrived 15+ min after schedule' : 'arrived within 15 min of schedule'}</div>
+            </div>
+          </>
+        )}
       </div>
-      <p className="scale" aria-label="How to read the risk level">
-        <span className="s-low">Low: under 20%</span><span className="s-mod">Moderate: 20–30%</span><span className="s-high">High: 30% or more</span>
-      </p>
+
+      <div className="estimate">
+        {compareLine(a.prob_delay, base) && <p className="compare">{compareLine(a.prob_delay, base)}</p>}
+        {a.recommendation && <p className="rec">{a.recommendation.replace(/^[^:]*:\s*/, '').replace(/^./, (c) => c.toUpperCase())}</p>}
+        <p className="scale" aria-label="How to read the risk level">
+          <span className="s-low">Low: under 20%</span><span className="s-mod">Moderate: 20–30%</span><span className="s-high">High: 30% or more</span>
+        </p>
+      </div>
 
       {run.error && <p className="error" role="alert">{run.error}</p>}
 
@@ -171,15 +195,6 @@ function Result({ run }) {
       {down.length > 0 && <div className="group down"><h3>What lowers the risk</h3><Rows items={down} /></div>}
       {other.length > 0 && <div className="group"><h3>Also checked</h3><Rows items={other} /></div>}
 
-      {late != null && (
-        <div className={`outcome ${v.cls}`}>
-          <h3>What actually happened</h3>
-          <p className={`fact ${run.actual.delayed ? 'late' : 'ontime'}`}>
-            {late >= 15 ? `Arrived ${Math.round(late)} minutes late` : late > 0 ? `Arrived ${Math.round(late)} minutes late (counts as on time)` : late === 0 ? 'Arrived exactly on time' : `Arrived ${Math.abs(Math.round(late))} minutes early`}
-          </p>
-          <p className="verdict">{v.text}</p>
-        </div>
-      )}
 
       <details className="more">
         <summary>Show details</summary>
