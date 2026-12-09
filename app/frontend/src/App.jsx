@@ -123,6 +123,15 @@ function verdict(risk, delayed, raising) {
   return { cls: 'hit', icon: '✓', title: 'Right call', text: 'Rated low risk, and it arrived on time.' }
 }
 
+// "16:54" + 54 -> "17:48" (wraps past midnight; "+1 day" when it does)
+const addMinutes = (hhmm, mins) => {
+  if (!hhmm || mins == null) return null
+  const total = toMinutes(hhmm) + Math.round(mins)
+  const day = Math.floor(total / 1440)
+  const t = ((total % 1440) + 1440) % 1440
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}${day > 0 ? ' (+1 day)' : day < 0 ? ' (prev. day)' : ''}`
+}
+
 const minutesText = (late) =>
   late >= 15 ? `${Math.round(late)} min late` : late > 0 ? `${Math.round(late)} min late (counts as on time)` : late === 0 ? 'exactly on time' : `${Math.abs(Math.round(late))} min early`
 
@@ -167,6 +176,12 @@ function Result({ run }) {
           <div className="big">{pct(a.prob_delay)}</div>
           <div className="risk">{a.risk ? `${a.risk} risk` : 'no estimate'}</div>
           <div className="tile-sub">chance of arriving 15+ min late</div>
+          {f && (
+            <dl className="times">
+              <div><dt>Scheduled departure</dt><dd>{f.sched_dep}</dd></div>
+              <div><dt>Scheduled arrival</dt><dd>{f.sched_arr}</dd></div>
+            </dl>
+          )}
         </div>
         {late != null && (
           <>
@@ -176,10 +191,17 @@ function Result({ run }) {
               <div className="big">{run.actual.delayed ? 'Late' : 'On time'}</div>
               <div className="risk">{minutesText(late)}</div>
               <div className="tile-sub">{run.actual.delayed ? 'arrived 15+ min after schedule' : 'arrived within 15 min of schedule'}</div>
+              {f && (
+                <dl className="times">
+                  <div><dt>Scheduled arrival</dt><dd>{f.sched_arr}</dd></div>
+                  <div><dt>Actual arrival</dt><dd><b>{addMinutes(f.sched_arr, late)}</b></dd></div>
+                </dl>
+              )}
             </div>
           </>
         )}
       </div>
+      {f && <p className="times-note">Times are local to each airport. Actual arrival is the scheduled time plus the recorded delay.</p>}
 
       <div className="estimate">
         {compareLine(a.prob_delay, base) && <p className="compare">{compareLine(a.prob_delay, base)}</p>}

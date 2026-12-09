@@ -154,6 +154,11 @@ button .spinner { width: 16px; height: 16px; margin-right: 8px; border-color: rg
 .tile.actual.late { background: var(--bad-bg); color: var(--bad); }
 .tile.actual.ontime { background: var(--good-bg); color: var(--good); }
 .arrow { align-self: center; font-size: 28px; color: var(--silver); }
+.times { margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid rgba(255, 255, 255, .15); display: grid; gap: 4px; font-size: 14px; }
+.times div { display: flex; justify-content: space-between; gap: 10px; }
+.times dt { opacity: .85; }
+.times dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.times-note { margin: 8px 0 0; font-size: 12px; color: var(--silver); }
 .estimate { margin-top: 12px; }
 .estimate .compare { margin: 0; }
 .estimate .rec { margin: 6px 0 0; }
