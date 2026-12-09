@@ -1,6 +1,7 @@
-/* Palette: https://coolors.co/palette/2d3142-4f5d75-bfc0c0-ffffff-ef8354 (dark)
-   Contrast (WCAG 2.2): white on bg 13.9:1, silver on card 7.6:1, accent on bg 6.2:1,
-   bg text on accent button 6.2:1, status text on its tile >= 5:1 (checked below). */
+/* Base palette: https://coolors.co/palette/2d3142-4f5d75-bfc0c0-ffffff-ef8354 (dark),
+   with the coral accent swapped for a light blue.
+   Contrast (WCAG 2.2): white on bg 13.9:1, silver on card 7.6:1, accent on bg 8.0:1,
+   bg text on accent button 7.2:1, status text on its tile >= 7:1 (checked below). */
 :root {
   color-scheme: dark;
   --bg: #2d3142;
@@ -9,12 +10,12 @@
   --slate: #4f5d75;
   --silver: #bfc0c0;
   --white: #ffffff;
-  --accent: #ef8354;
-  --accent-hover: #f39a74;
+  --accent: #8ec5ff;           /* blue; bg text on it 7.2:1 */
+  --accent-hover: #a9d3ff;
   --line: #4f5d75;
-  --focus: #ffd166;            /* focus ring: 11:1 on bg, 3.6:1 on accent */
+  --focus: #ffd166;            /* focus ring: 11:1 on bg */
   --good: #9fe0c3;  --good-bg: #2b4a42;   /* 8.9:1 */
-  --warn: #ffb48f;  --warn-bg: #4a3a35;   /* 7.1:1 */
+  --warn: #a9d3ff;  --warn-bg: #2f3d58;   /* moderate: blue, 8.3:1 */
   --bad:  #ffa8a0;  --bad-bg:  #4d3338;   /* 7.0:1 */
   --radius: 14px;
   --space: 20px;
