@@ -96,6 +96,11 @@ function Connection({ status, err }) {
 
 const DIR_TEXT = { increases_risk: 'Increases risk', decreases_risk: 'Decreases risk', neutral: 'Neutral' }
 
+// Decorative spinner; the text beside it carries the meaning (and the live region announces it).
+function Spinner() {
+  return <span className="spinner" aria-hidden="true" />
+}
+
 function Result({ run }) {
   const a = run.answer || {}
   const f = run.flight
@@ -194,10 +199,11 @@ function Alerts() {
   const [q, setQ] = useState('')
   const [docs, setDocs] = useState(null)
   const [err, setErr] = useState('')
+  const [searching, setSearching] = useState(false)
   const go = async (text = q) => {
     if (!text.trim()) return
-    setErr(''); setQ(text)
-    try { setDocs(await api(`/api/advisories?q=${encodeURIComponent(text)}&k=5`)) } catch (e) { setErr(e.message) }
+    setErr(''); setQ(text); setSearching(true)
+    try { setDocs(await api(`/api/advisories?q=${encodeURIComponent(text)}&k=5`)) } catch (e) { setErr(e.message) } finally { setSearching(false) }
   }
   return (
     <section className="card" role="tabpanel" id="panel-alerts" aria-labelledby="tab-alerts">
@@ -208,9 +214,10 @@ function Alerts() {
             if (e.key === 'Tab' && !q) { e.preventDefault(); setQ(ALERT_EXAMPLE) }
             else if (e.key === 'Enter') go()
           }} />
-        <button className="primary" onClick={() => go()}>Search</button>
+        <button className="primary" disabled={searching} onClick={() => go()}>{searching ? <Spinner /> : null}Search</button>
       </div>
       <p id="alert-hint" className="sr-only">Press Tab in the empty box to fill in the example.</p>
+      <div role="status" aria-live="polite">{searching && <p className="busy"><Spinner />Searching alerts…</p>}</div>
       <div className="examples" role="group" aria-label="Example searches">
         {['thunderstorm Dallas Nov 3', 'fog Atlanta Nov 11', 'snow Denver November', 'turbulence Chicago'].map((x) => (
           <button key={x} className="chip" onClick={() => go(x)}>{x}</button>
@@ -338,7 +345,7 @@ export default function App() {
                     if (e.key === 'Tab' && !question) { e.preventDefault(); setQuestion(ASK_EXAMPLE) }
                     else if (e.key === 'Enter' && !busy) ask()
                   }} />
-                <button className="primary" disabled={!!busy} onClick={ask}>Ask</button>
+                <button className="primary" disabled={!!busy} onClick={ask}>{busy ? <Spinner /> : null}Ask</button>
               </div>
               <p id="ask-hint" className="sr-only">Include the airline, flight number or route, and a 2024 date. Press Tab in the empty box to fill in the example.</p>
               <div className="examples" role="group" aria-label="Example flights">
@@ -352,7 +359,9 @@ export default function App() {
                   ))}
                 </div>
               )}
-              <div role="status" aria-live="polite">{busy && <p className="busy">{busy}</p>}</div>
+              <div role="status" aria-live="polite">
+                {busy && <p className="busy"><Spinner />{busy}</p>}
+              </div>
               {msg && <p className="error" role="alert">{msg}</p>}
               {choices && (
                 <>

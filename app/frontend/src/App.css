@@ -84,7 +84,17 @@ button.primary:hover:not(:disabled) { background: var(--accent-hover); border-co
 .seg { border: 0; border-radius: 0; font-size: 14px; }
 .seg[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 600; }
 
-.busy { color: var(--warn); margin: 14px 0 0; }
+.busy { color: var(--warn); margin: 14px 0 0; display: flex; align-items: center; gap: 10px; }
+
+/* Spinner: a ring with a coloured arc. Under reduced motion it stops and pulses gently instead. */
+.spinner {
+  display: inline-block; width: 18px; height: 18px; flex: none;
+  border: 3px solid rgba(255, 255, 255, .2); border-top-color: currentColor; border-radius: 50%;
+  animation: spin 800ms linear infinite; vertical-align: -3px;
+}
+button .spinner { width: 16px; height: 16px; margin-right: 8px; border-color: rgba(45, 49, 66, .3); border-top-color: currentColor; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { opacity: .4; } }
 .error { color: var(--bad); margin: 14px 0 0; }
 .muted { color: var(--silver); font-size: 14px; }
 
@@ -136,7 +146,10 @@ code { font-size: 13px; background: var(--raised); padding: 1px 6px; border-radi
 .doc p { margin: 4px 0 0; color: var(--silver); }
 
 /* Preferences */
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+  .spinner { animation: pulse 1.6s ease-in-out infinite; border-top-color: currentColor; border-color: currentColor; }
+}
 @media (forced-colors: active) {
   .tab[aria-selected="true"], button.primary, .seg[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   :focus-visible { outline: 3px solid CanvasText; }
