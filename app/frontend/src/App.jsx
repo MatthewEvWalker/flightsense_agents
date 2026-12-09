@@ -226,7 +226,7 @@ function FlightList({ rows, onPick }) {
   )
 }
 
-function Browse({ onPick }) {
+function Browse({ onPick, open = false, onToggle = () => {} }) {
   const [origin, setOrigin] = useState('DFW')
   const [dest, setDest] = useState('ORD')
   const [date, setDate] = useState('2024-11-03')
@@ -237,8 +237,8 @@ function Browse({ onPick }) {
     try { setRows(await api(`/api/flights?${new URLSearchParams({ origin, dest, date, limit: 100 })}`)) } catch (e) { setErr(e.message) }
   }
   return (
-    <details className="browse">
-      <summary>Or browse flights</summary>
+    <details className="browse" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+      <summary>Or pick a route and day</summary>
       <div className="row">
         <label>From<select value={origin} onChange={(e) => setOrigin(e.target.value)}>{AIRPORTS.map((a) => <option key={a} value={a}>{CITY[a]}</option>)}</select></label>
         <label>To<select value={dest} onChange={(e) => setDest(e.target.value)}>{AIRPORTS.map((a) => <option key={a} value={a}>{CITY[a]}</option>)}</select></label>
@@ -306,6 +306,7 @@ export default function App() {
   const [choices, setChoices] = useState(null)
   const [run, setRun] = useState(null)
   const [msg, setMsg] = useState('')
+  const [browseOpen, setBrowseOpen] = useState(false)
   const inputRef = useRef(null)
   const resultRef = useRef(null)
   const tabRefs = useRef({})
@@ -347,10 +348,17 @@ export default function App() {
 
     setRun(null); setChoices(null)
     const p = parseQuestion(q)
-    if (p.year && p.year !== 2024) { setMsg('Only 2024 flights are available.'); return }
-    if (!p.date) { setMsg('Add a date, e.g. "Nov 3".'); return }
-    if (!p.flightNum && !(p.origin && p.dest) && !p.carrier) {
-      setMsg('Add the airline and flight number, or where you fly from and to.'); return
+    const covered = 'Atlanta, Dallas (DFW), Chicago (O\'Hare), Denver and New York (JFK)'
+    if (p.elsewhere.length) {
+      setMsg(`Sorry, ${p.elsewhere.join(' and ')} ${p.elsewhere.length > 1 ? 'aren\'t' : 'isn\'t'} in our data. We only have 2024 flights between ${covered}.`)
+      setBrowseOpen(true); return
+    }
+    if (p.year && p.year !== 2024) { setMsg('Only 2024 flights are available. Try a date like "Nov 3".'); return }
+    if (!p.date) { setMsg('Which day? Add a 2024 date, e.g. "Nov 3" or "11/3".'); return }
+    const oneAirport = (p.origin || p.dest) && !(p.origin && p.dest)
+    if (!p.flightNum && !p.carrier && !p.origin && !p.dest) {
+      setMsg(`Tell me the flight: an airline and number ("United 1778"), or a route ("Dallas to Chicago"). We cover ${covered}.`)
+      setBrowseOpen(true); return
     }
     setMsg(''); setRun(null); setChoices(null); setBusy('Finding your flight…')
     let rows
@@ -364,10 +372,14 @@ export default function App() {
     if (p.flightNum) rows = rows.filter((f) => f.flight_num === p.flightNum)
     if (p.time != null) rows = [...rows].sort((a, b) => Math.abs(toMinutes(a.sched_dep) - p.time) - Math.abs(toMinutes(b.sched_dep) - p.time))
     setBusy('')
-    if (rows.length === 0) { setMsg(`No flight found on ${niceDate(p.date)}. Try another date, or browse flights below.`); return }
+    if (rows.length === 0) { setMsg(`No flight found on ${niceDate(p.date)}. Try another date, or browse flights below.`); setBrowseOpen(true); return }
     const closeEnough = p.time != null && Math.abs(toMinutes(rows[0].sched_dep) - p.time) <= 60
       && (rows.length === 1 || Math.abs(toMinutes(rows[1].sched_dep) - p.time) > Math.abs(toMinutes(rows[0].sched_dep) - p.time))
     if (rows.length === 1 || closeEnough) return runFlight(rows[0].flight_id, q)
+    if (oneAirport && !p.flightNum && !p.carrier) {
+      const where = p.origin ? `from ${CITY[p.origin]}` : `to ${CITY[p.dest]}`
+      setMsg(`${rows.length} flights ${where} on ${niceDate(p.date)}. Pick one below, or add the other city, the airline or a time to narrow it down.`)
+    }
     setChoices(p.time != null ? rows.slice(0, 8) : rows.slice(0, 20))
   }
 
@@ -404,7 +416,10 @@ export default function App() {
                   }} />
                 <button className="primary" disabled={!!busy} onClick={ask}>{busy ? <Spinner /> : null}Ask</button>
               </div>
-              <p id="ask-hint" className="sr-only">Include the airline, flight number or route, and a 2024 date. Press Tab in the empty box to fill in the example.</p>
+              <p id="ask-hint" className="hint">
+                Say the flight and the day: <b>airline + number</b> ("Delta 356 on Dec 16") or <b>city to city</b> ("Denver to New York, Nov 27").
+                Atlanta, Dallas, Chicago, Denver and New York (JFK) only, 2024.<span className="sr-only"> Press Tab in the empty box to fill in the example.</span>
+              </p>
               <div className="examples" role="group" aria-label="Example flights">
                 <span className="muted">Try:</span>
                 {EXAMPLES.map((ex) => <button key={ex.id} className="chip" disabled={!!busy} onClick={() => useExample(ex)}>{ex.label}</button>)}
@@ -419,14 +434,14 @@ export default function App() {
               <div role="status" aria-live="polite">
                 {busy && <p className="busy"><Spinner />{busy}</p>}
               </div>
-              {msg && <p className="error" role="alert">{msg}</p>}
+              {msg && <p className={choices ? 'note' : 'error'} role={choices ? 'status' : 'alert'}>{msg}</p>}
               {choices && (
                 <>
-                  <p className="muted" id="which-flight">Which flight?</p>
+                  {!msg && <p className="muted" id="which-flight">Which flight?</p>}
                   <FlightList rows={choices} onPick={(f) => runFlight(f.flight_id)} />
                 </>
               )}
-              <Browse onPick={(f) => runFlight(f.flight_id, `Will ${flightName(f)} on ${niceDate(f.date)} be late?`)} />
+              <Browse open={browseOpen} onToggle={setBrowseOpen} onPick={(f) => runFlight(f.flight_id, `Will ${flightName(f)} on ${niceDate(f.date)} be late?`)} />
             </section>
             {run && <Result run={{ ...run, focusRef: resultRef }} />}
           </>

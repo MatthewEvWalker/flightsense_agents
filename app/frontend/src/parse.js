@@ -94,8 +94,25 @@ function findTime(text) {
   return null
 }
 
+// Places people often ask about that are not in the data. Used only to explain, never to search.
+const OTHER_PLACES = [
+  ['Austin', /\b(austin|aus)\b/i], ['Houston', /\b(houston|iah|hou|hobby)\b/i], ['San Antonio', /\b(san\s+antonio|sat)\b/i],
+  ['Los Angeles', /\b(los\s+angeles|l\.?a\.?|lax)\b/i], ['San Francisco', /\b(san\s+francisco|sfo)\b/i], ['San Diego', /\b(san\s+diego|san)\b/i],
+  ['Seattle', /\b(seattle|sea)\b/i], ['Las Vegas', /\b(las\s+vegas|vegas|las)\b/i], ['Phoenix', /\b(phoenix|phx)\b/i],
+  ['Miami', /\b(miami|mia)\b/i], ['Orlando', /\b(orlando|mco)\b/i], ['Tampa', /\b(tampa|tpa)\b/i],
+  ['Boston', /\b(boston|bos)\b/i], ['Newark', /\b(newark|ewr)\b/i], ['LaGuardia', /\b(laguardia|lga)\b/i],
+  ['Washington', /\b(washington|d\.?c\.?|dca|iad|dulles|reagan)\b/i], ['Baltimore', /\b(baltimore|bwi)\b/i],
+  ['Philadelphia', /\b(philadelphia|philly|phl)\b/i], ['Charlotte', /\b(charlotte|clt)\b/i], ['Nashville', /\b(nashville|bna)\b/i],
+  ['Minneapolis', /\b(minneapolis|msp)\b/i], ['Detroit', /\b(detroit|dtw)\b/i], ['Salt Lake City', /\b(salt\s+lake|slc)\b/i],
+  ['Portland', /\b(portland|pdx)\b/i], ['St. Louis', /\b(st\.?\s+louis|stl)\b/i], ['Midway', /\b(midway|mdw)\b/i],
+]
+
+function findOtherPlaces(text) {
+  return OTHER_PLACES.filter(([, re]) => re.test(text)).map(([name]) => name)
+}
+
 export function parseQuestion(text) {
-  return { ...findAirports(text), ...findAirline(text), ...findDate(text), time: findTime(text) }
+  return { ...findAirports(text), ...findAirline(text), ...findDate(text), time: findTime(text), elsewhere: findOtherPlaces(text) }
 }
 
 export const toMinutes = (hhmm) => {
