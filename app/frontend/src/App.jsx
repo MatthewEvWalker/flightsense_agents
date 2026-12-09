@@ -81,6 +81,10 @@ function reasons(run) {
   return out
 }
 
+// Placeholder examples; pressing Tab in an empty box fills them in.
+const ASK_EXAMPLE = 'Will United 1778 from Dallas to Chicago on Nov 3 be late?'
+const ALERT_EXAMPLE = 'fog in Atlanta on Nov 11'
+
 function Connection({ status, err }) {
   if (status) return <span className="conn ok">● Ready</span>
   if (err) return <span className="conn bad">● Can't reach the server</span>
@@ -191,7 +195,11 @@ function Alerts() {
   return (
     <section className="card">
       <div className="ask">
-        <input value={q} placeholder="e.g. fog in Atlanta on Nov 11" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} />
+        <input value={q} placeholder={`e.g. ${ALERT_EXAMPLE}`} onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Tab' && !q) { e.preventDefault(); setQ(ALERT_EXAMPLE) }
+            else if (e.key === 'Enter') go()
+          }} />
         <button className="primary" onClick={() => go()}>Search</button>
       </div>
       <div className="examples">
@@ -293,8 +301,12 @@ export default function App() {
         <>
           <section className="card">
             <div className="ask">
-              <input ref={inputRef} value={question} placeholder="e.g. Will United 1778 from Dallas to Chicago on Nov 3 be late?"
-                onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !busy && ask()} />
+              <input ref={inputRef} value={question} placeholder={`e.g. ${ASK_EXAMPLE}`}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Tab' && !question) { e.preventDefault(); setQuestion(ASK_EXAMPLE) }
+                  else if (e.key === 'Enter' && !busy) ask()
+                }} />
               <button className="primary" disabled={!!busy} onClick={ask}>Ask</button>
             </div>
             <div className="examples">
