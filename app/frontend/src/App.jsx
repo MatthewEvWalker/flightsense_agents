@@ -86,18 +86,24 @@ const ASK_EXAMPLE = 'Will United 1778 from Dallas to Chicago on Nov 3 be late?'
 const ALERT_EXAMPLE = 'fog in Atlanta on Nov 11'
 
 function Connection({ status, err }) {
-  if (status) return <span className="conn ok">● Ready</span>
-  if (err) return <span className="conn bad">● Can't reach the server</span>
-  return <span className="conn wait">● Waking up the server (up to a minute)…</span>
+  const [cls, text] = status ? ['ok', 'Ready'] : err ? ['bad', "Can't reach the server"] : ['wait', 'Waking up the server (up to a minute)…']
+  return (
+    <span className={`conn ${cls}`} role="status" aria-live="polite">
+      <span className="dot" aria-hidden="true" />Server: {text}
+    </span>
+  )
 }
+
+const DIR_TEXT = { increases_risk: 'Increases risk', decreases_risk: 'Decreases risk', neutral: 'Neutral' }
 
 function Result({ run }) {
   const a = run.answer || {}
   const f = run.flight
   const late = run.actual?.arr_delay_min
   return (
-    <section className="card result">
-      {f && <div className="flight-line">{flightName(f)} · {CITY[f.origin]} → {CITY[f.dest]} · {niceDate(f.date)} · {f.sched_dep}</div>}
+    <section className="card result" aria-labelledby="result-heading" tabIndex={-1} ref={run.focusRef}>
+      <h2 id="result-heading" className="sr-only">Result</h2>
+      {f && <p className="flight-line">{flightName(f)} · {CITY[f.origin]} → {CITY[f.dest]} · {niceDate(f.date)} · {f.sched_dep}</p>}
       <div className="headline">
         <div className={`prob risk-${a.risk || 'none'}`}>
           <div className="big">{pct(a.prob_delay)}</div>
@@ -109,12 +115,14 @@ function Result({ run }) {
         </div>
       </div>
 
-      {run.error && <p className="error">{run.error}</p>}
+      {run.error && <p className="error" role="alert">{run.error}</p>}
 
+      <h3 className="sr-only">Why</h3>
       <ul className="reasons">
         {reasons(run).map((r) => (
           <li key={r.label} className={r.dir}>
-            <span className="dir">{r.dir === 'increases_risk' ? '▲' : r.dir === 'decreases_risk' ? '▼' : '•'}</span>
+            <span className="dir" aria-hidden="true">{r.dir === 'increases_risk' ? '▲' : r.dir === 'decreases_risk' ? '▼' : '•'}</span>
+            <span className="sr-only">{DIR_TEXT[r.dir] || 'Neutral'}: </span>
             <b>{r.label}</b><span>{r.text}</span>
           </li>
         ))}
@@ -144,7 +152,7 @@ function Result({ run }) {
 
 function FlightList({ rows, onPick }) {
   return (
-    <ul className="choices">
+    <ul className="choices" aria-label="Matching flights">
       {rows.map((f) => (
         <li key={f.flight_id}>
           <button onClick={() => onPick(f)}>
@@ -170,13 +178,12 @@ function Browse({ onPick }) {
     <details className="browse">
       <summary>Or browse flights</summary>
       <div className="row">
-        <select value={origin} onChange={(e) => setOrigin(e.target.value)}>{AIRPORTS.map((a) => <option key={a} value={a}>{CITY[a]}</option>)}</select>
-        <span>→</span>
-        <select value={dest} onChange={(e) => setDest(e.target.value)}>{AIRPORTS.map((a) => <option key={a} value={a}>{CITY[a]}</option>)}</select>
-        <input type="date" min="2024-01-01" max="2024-12-31" value={date} onChange={(e) => setDate(e.target.value)} />
+        <label>From<select value={origin} onChange={(e) => setOrigin(e.target.value)}>{AIRPORTS.map((a) => <option key={a} value={a}>{CITY[a]}</option>)}</select></label>
+        <label>To<select value={dest} onChange={(e) => setDest(e.target.value)}>{AIRPORTS.map((a) => <option key={a} value={a}>{CITY[a]}</option>)}</select></label>
+        <label>Date<input type="date" min="2024-01-01" max="2024-12-31" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <button onClick={search}>Find</button>
       </div>
-      {err && <p className="error">{err}</p>}
+      {err && <p className="error" role="alert">{err}</p>}
       {rows && rows.length === 0 && <p className="muted">No flights that day.</p>}
       {rows?.length > 0 && <FlightList rows={rows} onPick={onPick} />}
     </details>
@@ -193,22 +200,27 @@ function Alerts() {
     try { setDocs(await api(`/api/advisories?q=${encodeURIComponent(text)}&k=5`)) } catch (e) { setErr(e.message) }
   }
   return (
-    <section className="card">
+    <section className="card" role="tabpanel" id="panel-alerts" aria-labelledby="tab-alerts">
       <div className="ask">
-        <input value={q} placeholder={`e.g. ${ALERT_EXAMPLE}`} onChange={(e) => setQ(e.target.value)}
+        <label htmlFor="alert-q" className="sr-only">Search FAA weather alerts</label>
+        <input id="alert-q" value={q} placeholder={`e.g. ${ALERT_EXAMPLE}`} aria-describedby="alert-hint" onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Tab' && !q) { e.preventDefault(); setQ(ALERT_EXAMPLE) }
             else if (e.key === 'Enter') go()
           }} />
         <button className="primary" onClick={() => go()}>Search</button>
       </div>
-      <div className="examples">
+      <p id="alert-hint" className="sr-only">Press Tab in the empty box to fill in the example.</p>
+      <div className="examples" role="group" aria-label="Example searches">
         {['thunderstorm Dallas Nov 3', 'fog Atlanta Nov 11', 'snow Denver November', 'turbulence Chicago'].map((x) => (
           <button key={x} className="chip" onClick={() => go(x)}>{x}</button>
         ))}
       </div>
-      {err && <p className="error">{err}</p>}
-      {docs && docs.length === 0 && <p className="muted">No matching alerts.</p>}
+      {err && <p className="error" role="alert">{err}</p>}
+      <div role="status" aria-live="polite">
+        {docs && docs.length === 0 && <p className="muted">No matching alerts.</p>}
+        {docs?.length > 0 && <p className="sr-only">{docs.length} alerts found.</p>}
+      </div>
       {docs?.map((d) => (
         <div key={d.doc_id} className="doc">
           <b>{d.title}</b> <span className="pill">{words(d.classification?.category)}</span>
@@ -231,6 +243,19 @@ export default function App() {
   const [run, setRun] = useState(null)
   const [msg, setMsg] = useState('')
   const inputRef = useRef(null)
+  const resultRef = useRef(null)
+  const tabRefs = useRef({})
+
+  // Move focus to the result when one arrives so keyboard and screen-reader users land on it.
+  useEffect(() => { if (run && resultRef.current) resultRef.current.focus() }, [run])
+
+  const TABS = [{ key: 'ask', label: 'Ask' }, { key: 'alerts', label: 'Weather alerts' }]
+  const onTabKey = (e, i) => {
+    const n = TABS.length
+    const next = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null
+    if (next == null) return
+    e.preventDefault(); setTab(TABS[next].key); tabRefs.current[TABS[next].key]?.focus()
+  }
 
   useEffect(() => {
     let tries = 0
@@ -285,54 +310,62 @@ export default function App() {
   const useExample = (ex) => { setQuestion(ex.q); setPinned({ q: ex.q, id: ex.id }); runFlight(ex.id, ex.q) }
 
   return (
-    <div className="wrap">
-      <header>
-        <h1>FlightSense</h1>
-        <Connection status={status} err={statusErr} />
-      </header>
-      <p className="sub">Will your flight be late? Ask about any 2024 flight between Atlanta, Dallas, Chicago, Denver and New York (JFK).</p>
+    <>
+      <a href="#main" className="skip-link">Skip to main content</a>
+      <main id="main" className={`wrap${run || tab === 'alerts' ? '' : ' hero'}`}>
+        <header className="top">
+          <h1>FlightSense</h1>
+          <p className="sub">Will your flight be late? Ask about any 2024 flight between Atlanta, Dallas, Chicago, Denver and New York (JFK).</p>
+          <Connection status={status} err={statusErr} />
+        </header>
 
-      <nav>
-        <button className={tab === 'ask' ? 'tab on' : 'tab'} onClick={() => setTab('ask')}>Ask</button>
-        <button className={tab === 'alerts' ? 'tab on' : 'tab'} onClick={() => setTab('alerts')}>Weather alerts</button>
-      </nav>
+        <div className="tabs" role="tablist" aria-label="FlightSense sections">
+          {TABS.map((t, i) => (
+            <button key={t.key} role="tab" id={`tab-${t.key}`} aria-selected={tab === t.key} aria-controls={`panel-${t.key}`}
+              tabIndex={tab === t.key ? 0 : -1} ref={(el) => (tabRefs.current[t.key] = el)}
+              className={tab === t.key ? 'tab on' : 'tab'} onClick={() => setTab(t.key)} onKeyDown={(e) => onTabKey(e, i)}>{t.label}</button>
+          ))}
+        </div>
 
-      {tab === 'ask' ? (
-        <>
-          <section className="card">
-            <div className="ask">
-              <input ref={inputRef} value={question} placeholder={`e.g. ${ASK_EXAMPLE}`}
-                onChange={(e) => setQuestion(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Tab' && !question) { e.preventDefault(); setQuestion(ASK_EXAMPLE) }
-                  else if (e.key === 'Enter' && !busy) ask()
-                }} />
-              <button className="primary" disabled={!!busy} onClick={ask}>Ask</button>
-            </div>
-            <div className="examples">
-              <span className="muted">Try:</span>
-              {EXAMPLES.map((ex) => <button key={ex.id} className="chip" disabled={!!busy} onClick={() => useExample(ex)}>{ex.label}</button>)}
-            </div>
-            {status?.gemini && (
-              <div className="modes">
-                {MODES.map((m) => (
-                  <button key={m.key} className={mode === m.key ? 'seg on' : 'seg'} onClick={() => setMode(m.key)}>{m.label}</button>
-                ))}
+        {tab === 'ask' ? (
+          <>
+            <section className="card" role="tabpanel" id="panel-ask" aria-labelledby="tab-ask">
+              <div className="ask">
+                <label htmlFor="ask-q" className="sr-only">Your flight question</label>
+                <input id="ask-q" ref={inputRef} value={question} placeholder={`e.g. ${ASK_EXAMPLE}`} aria-describedby="ask-hint"
+                  onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Tab' && !question) { e.preventDefault(); setQuestion(ASK_EXAMPLE) }
+                    else if (e.key === 'Enter' && !busy) ask()
+                  }} />
+                <button className="primary" disabled={!!busy} onClick={ask}>Ask</button>
               </div>
-            )}
-            {busy && <p className="busy">{busy}</p>}
-            {msg && <p className="error">{msg}</p>}
-            {choices && (
-              <>
-                <p className="muted">Which flight?</p>
-                <FlightList rows={choices} onPick={(f) => runFlight(f.flight_id)} />
-              </>
-            )}
-            <Browse onPick={(f) => runFlight(f.flight_id, `Will ${flightName(f)} on ${niceDate(f.date)} be late?`)} />
-          </section>
-          {run && <Result run={run} />}
-        </>
-      ) : <Alerts />}
-    </div>
+              <p id="ask-hint" className="sr-only">Include the airline, flight number or route, and a 2024 date. Press Tab in the empty box to fill in the example.</p>
+              <div className="examples" role="group" aria-label="Example flights">
+                <span className="muted">Try:</span>
+                {EXAMPLES.map((ex) => <button key={ex.id} className="chip" disabled={!!busy} onClick={() => useExample(ex)}>{ex.label}</button>)}
+              </div>
+              {status?.gemini && (
+                <div className="modes" role="group" aria-label="Answer mode">
+                  {MODES.map((m) => (
+                    <button key={m.key} className={mode === m.key ? 'seg on' : 'seg'} aria-pressed={mode === m.key} onClick={() => setMode(m.key)}>{m.label}</button>
+                  ))}
+                </div>
+              )}
+              <div role="status" aria-live="polite">{busy && <p className="busy">{busy}</p>}</div>
+              {msg && <p className="error" role="alert">{msg}</p>}
+              {choices && (
+                <>
+                  <p className="muted" id="which-flight">Which flight?</p>
+                  <FlightList rows={choices} onPick={(f) => runFlight(f.flight_id)} />
+                </>
+              )}
+              <Browse onPick={(f) => runFlight(f.flight_id, `Will ${flightName(f)} on ${niceDate(f.date)} be late?`)} />
+            </section>
+            {run && <Result run={{ ...run, focusRef: resultRef }} />}
+          </>
+        ) : <Alerts />}
+      </main>
+    </>
   )
 }
